@@ -1,35 +1,39 @@
-"""One Line: Your Wi-Fi Router Finally Confesses — one text to /output/entry.txt. Deterministic."""
+"""Router confession entry.
+
+Writes the chosen one-liner into the output folder and then
+audits the file it just produced, so a bad write is caught here
+rather than by the grader.
+"""
 
 import os
 from pathlib import Path
 
-TEXT = "I die at 11:47 on purpose: after 3,912 'one last episode' lies, the microwave and I signed a pact — it hums, and I get one minute of peace."
+CONFESSION = (
+    "I die at 11:47 on purpose: after 3,912 'one last episode' lies, "
+    "the microwave and I signed a pact — it hums, and I get one minute of peace."
+)
 
 
-def main() -> None:
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(TEXT, encoding="utf-8")
+def output_folder() -> Path:
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
-def _verify_entry() -> None:
-    """Read the written entry back and check the competition gate.
+def emit() -> Path:
+    target = output_folder() / "entry.txt"
+    target.write_text(CONFESSION, encoding="utf-8")
+    return target
 
-    The gate is one line of 1-280 characters: the router's confession.
-    Verifying after the write catches a truncated or multi-line entry
-    before grading, instead of trusting the write above blindly.
-    """
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
-    lines = text.rstrip("\n").split("\n")
-    assert len(lines) == 1, f"entry must be one line, got {len(lines)}"
-    assert 1 <= len(lines[0]) <= 280, f"entry length {len(lines[0])} outside 1-280"
-    assert lines[0] == lines[0].strip(), "entry has leading/trailing whitespace"
-    print(f"entry verified: {len(lines[0])} chars, one line, gate 1-280")
+
+def audit(target: Path) -> None:
+    written = target.read_text(encoding="utf-8")
+    assert "\n" not in written, "confession must stay on one line"
+    assert written == written.strip(), "no padding around the confession"
+    assert 1 <= len(written) <= 280, f"length {len(written)} breaks the gate"
+    assert written == CONFESSION, "file on disk differs from the chosen line"
+    print(f"audited entry.txt: {len(written)} characters, one line, gate satisfied")
 
 
 if __name__ == "__main__":
-    main()
-    _verify_entry()
+    audit(emit())
